@@ -1,0 +1,11 @@
+name: Bug
+description: The guard pauses, alerts, or estimates cost wrongly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Expected result, actual result, and the guard log or alert email.
+    validations:
+      required: true

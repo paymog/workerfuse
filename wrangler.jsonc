@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "workerfuse",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "ACCOUNT_ID": "",
+    "GUARD_NAME": "workerfuse",
+    "HOURLY_LIMIT_USD": "0.25",
+    "DAILY_LIMIT_USD": "2",
+    "STORAGE_LIMIT_USD": "1",
+    "D1_ROWS_PER_DAY": "",
+    "SKIP": "",
+    "DRY_RUN": "false",
+    "ALERT_FROM": "",
+    "ALERT_TO": "",
+    "CONTROL_URL": ""
+  },
+  "send_email": [{ "name": "ALERT" }],
+  // Pairing is optional. Create a KV namespace and add:
+  // "kv_namespaces": [{ "binding": "STATE", "id": "<namespace-id>" }]
+}

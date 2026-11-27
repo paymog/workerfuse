@@ -1,0 +1,15 @@
+name: Coverage or feature
+description: A product the guard does not cover, or a new guard behavior
+labels: [enhancement]
+body:
+  - type: input
+    id: product
+    attributes:
+      label: Product
+      description: Cloudflare product, such as Workers AI or Containers.
+  - type: textarea
+    id: what
+    attributes:
+      label: What can cost money today without a pause or an alert
+    validations:
+      required: true
