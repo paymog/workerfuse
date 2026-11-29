@@ -504,14 +504,6 @@ async function run(env: RunEnv, now: Date): Promise<void> {
   let u: Usage, own: Owners;
   try {
     [u, own] = await Promise.all([graphql<Usage>(env, QUERY, { s: new Date(Math.min(hourAgo, dayStart)).toISOString() }), owners(env)]);
-    // The applications API returns 401 on the Free plan, so call it only when containers ran.
-    if (u.ct.length) {
-      const apps = await cf<{ id: string; durable_objects?: { namespace_id: string } }[]>(env, `/accounts/${env.ACCOUNT_ID}/containers/applications?per_page=1000`);
-      for (const a of apps) {
-        const scripts = own.byResource.get(`do:${a.durable_objects?.namespace_id}`);
-        if (scripts) own.byResource.set(`ct:${a.id}`, scripts);
-      }
-    }
   } catch (e) {
     if (env.report) env.report.usageError = e instanceof Error ? e.message : String(e);
     if (env.RECORD_ONLY) {
@@ -522,6 +514,19 @@ async function run(env: RunEnv, now: Date): Promise<void> {
     if (now.getUTCMinutes() < 5) await alert(env, "workerfuse cannot read usage", String(e));
     else console.error(e);
     return;
+  }
+  // The applications API returns 401 on the Free plan or without Containers Read, so call it only when containers ran.
+  if (u.ct.length) {
+    try {
+      const apps = await cf<{ id: string; durable_objects?: { namespace_id: string } }[]>(env, `/accounts/${env.ACCOUNT_ID}/containers/applications?per_page=1000`);
+      for (const a of apps) {
+        const scripts = own.byResource.get(`do:${a.durable_objects?.namespace_id}`);
+        if (scripts) own.byResource.set(`ct:${a.id}`, scripts);
+      }
+    } catch (e) {
+      if (now.getUTCMinutes() < 5) await alert(env, "workerfuse cannot map containers to scripts", `${e}\nContainer spend counts as unattributed and only alerts. Add Containers Read to the token.`);
+      else console.error(e);
+    }
   }
 
   const report: string[] = [];

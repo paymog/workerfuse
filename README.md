@@ -53,7 +53,7 @@ The guard refuses resume commands for itself, skipped scripts or dry-run mode. B
 | `ALERT_FROM`, `ALERT_TO` | Alert sender and recipient. `ALERT_TO` must be a verified Email Routing address. |
 | `CONTROL_URL` | Optional control-plane origin, such as `https://control.example.com`. Requires HTTPS; HTTP is allowed only for `localhost` and `127.0.0.1`. An invalid or insecure URL logs once per Worker isolate and runs standalone, ignoring cached hosted settings and commands. Leave empty for the standalone guard. |
 
-Secret: `CF_API_TOKEN`, an account API token with **Account Analytics: Read**, **Workers Scripts: Edit**, **Queues: Read**, and, on Workers Paid, **Containers: Read**.
+Secret: `CF_API_TOKEN`, an account API token with **Account Analytics: Read**, **Workers Scripts: Edit**, **Queues: Read**, and, on Workers Paid, **Containers: Read**. Without Containers: Read, container spend counts as unattributed: it alerts but does not pause.
 
 To pair, set `CONTROL_URL` and store the signup API key with `npx wrangler secret put CONTROL_KEY`. Create a KV namespace with `npx wrangler kv namespace create STATE`, then add the returned namespace ID as `{"binding": "STATE", "id": "<namespace-id>"}` in a `kv_namespaces` array in `wrangler.jsonc`. The key stays on the guard. Both the URL and key are required to enable reporting; `STATE` is optional, but without it the guard reports using the wrangler limits and cannot retain hosted settings. Hosted changes and a lapse take effect on the run after the response is received, up to 5 minutes later. Queued commands are ignored.
 
