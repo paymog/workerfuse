@@ -518,7 +518,7 @@ async function run(env: RunEnv, now: Date): Promise<void> {
   // The applications API returns 401 on the Free plan or without Containers Read, so call it only when containers ran.
   if (u.ct.length) {
     try {
-      const apps = await cf<{ id: string; durable_objects?: { namespace_id: string } }[]>(env, `/accounts/${env.ACCOUNT_ID}/containers/applications?per_page=1000`);
+      const apps = await cf<{ id: string; durable_objects?: { namespace_id: string } }[]>(env, `/accounts/${env.ACCOUNT_ID}/containers/applications?per_page=500`);
       for (const a of apps) {
         const scripts = own.byResource.get(`do:${a.durable_objects?.namespace_id}`);
         if (scripts) own.byResource.set(`ct:${a.id}`, scripts);
