@@ -31,6 +31,7 @@ globalThis.fetch = async (url, options = {}) => {
   if (path.endsWith("/workers/scripts")) result = scripts.map(id => ({ id }));
   else if (path.endsWith("/settings")) result = { bindings: path.includes("/db-") ? [{ type: "d1", name: "DB", id: "db1" }] : [] };
   else if (path.includes("/workflows?") || path.includes("/namespaces?") || path.endsWith("/queues")) result = [];
+  else if (path.includes("/containers/applications")) return Response.json({ success: false, errors: [{ code: 10000, message: "Authentication error" }] }, { status: 401 });
   else if (path.endsWith("/deployments") && deploymentError) return Response.json({ success: false, errors: [{ code: deploymentError.code }] }, { status: deploymentError.status });
   else if (path.endsWith("/deployments")) result = { deployments: [{ created_on: deployedOn, versions: [{ version_id: randomUUID() }] }] };
   else if (path.includes("/versions/")) result = { annotations: {} };
@@ -74,6 +75,10 @@ try {
   cached.openPauses = [];
   await guard(env, now);
   assert.equal(report.usageError, undefined, "A clean run clears the usage error");
+  usage.ct = [{ sum: { cpuTimeSec: 1, allocatedMemory: 0, allocatedDisk: 0, txBytes: 0 }, dimensions: { applicationId: "app1", datetimeFiveMinutes: now.toISOString() } }];
+  await guard(env, now);
+  assert.equal(report.usageError, undefined, "A token without Containers Read must not blind the guard");
+  usage.ct = [];
   cached.limits = { hourlyUsd: 9, dailyUsd: 8, storageUsd: 1, skip: [], dryRun: false };
   await guard(env, now);
   assert.equal(report.fallbackHourlyUsd, 0.25, "Hosted limits do not replace the reported wrangler fallback");
