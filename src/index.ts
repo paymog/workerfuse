@@ -144,15 +144,29 @@ interface Binding {
   index_name?: string;
 }
 
+// Retries only reads: a repeated write could deploy a pause stub twice.
+async function fetchRetry(url: string, init: RequestInit): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(url, init);
+      if (res.status < 500 || attempt === 3) return res;
+    } catch (e) {
+      if (attempt === 3) throw e;
+    }
+    await new Promise(resolve => setTimeout(resolve, 500 * attempt));
+  }
+}
+
 async function cf<T>(env: Env, path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(API + path, { ...init, headers: { authorization: `Bearer ${env.CF_API_TOKEN}`, ...init.headers } });
+  const req = { ...init, headers: { authorization: `Bearer ${env.CF_API_TOKEN}`, ...init.headers } };
+  const res = await (init.method && init.method !== "GET" ? fetch(API + path, req) : fetchRetry(API + path, req));
   const body = (await res.json()) as { success: boolean; result: T; errors: unknown };
   if (!body.success) throw new Error(`${init.method ?? "GET"} ${path}: ${JSON.stringify(body.errors)}`, { cause: { status: res.status, errors: body.errors } });
   return body.result;
 }
 
 async function graphql<T>(env: Env, query: string, variables: Record<string, string>): Promise<T> {
-  const res = await fetch(`${API}/graphql`, {
+  const res = await fetchRetry(`${API}/graphql`, {
     method: "POST",
     headers: { authorization: `Bearer ${env.CF_API_TOKEN}`, "content-type": "application/json" },
     body: JSON.stringify({ query, variables: { a: env.ACCOUNT_ID, ...variables } }),
