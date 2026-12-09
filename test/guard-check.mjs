@@ -14,6 +14,7 @@ const controlRequests = [];
 let scripts = [command.scriptName];
 let deployedOn = "2020-01-01T00:00:00Z";
 let usageError = false;
+let usageOutages = 0;
 let deploymentError;
 let cloudflareRequests = 0;
 const realFetch = globalThis.fetch;
@@ -26,6 +27,7 @@ globalThis.fetch = async (url, options = {}) => {
   }
   cloudflareRequests++;
   if (options.method && options.method !== "GET" && !path.endsWith("/graphql")) mutations.push(path);
+  if (path.endsWith("/graphql") && usageOutages > 0) { usageOutages--; return new Response("error code: 504\n", { status: 504 }); }
   if (path.endsWith("/graphql")) return usageError ? Response.json({ errors: [{ message: "Authentication error", code: 10000 }] }) : Response.json({ data: { viewer: { accounts: [usage] } } });
   let result;
   if (path.endsWith("/workers/scripts")) result = scripts.map(id => ({ id }));
@@ -61,6 +63,13 @@ try {
   const managed = await runGuard(env, { plan: "active", limits: null, commands: [] }, now);
   assert.match(managed.usageError, /Authentication error/, "Managed runs also record usage failures");
   usageError = false;
+  usageOutages = 2;
+  await guard(env, now);
+  assert.equal(report.usageError, undefined, "Two Cloudflare 5xx responses in a row are retried");
+  usageOutages = 3;
+  await guard(env, now);
+  assert.match(report.usageError, /error code: 504/, "A third 5xx response records the outage");
+  usageOutages = 0;
   const openPause = { id: randomUUID(), scriptName: "deleted", stubVersionId: randomUUID() };
   cached.openPauses = [openPause];
   for (const error of [{ status: 404, code: 10007 }, { status: 400, code: 10007 }]) {
